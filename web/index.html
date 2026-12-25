@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>strata</title>
+    <meta name="description" content="A git repo's history, drawn as layers of rock." />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="sheet" hidden>
+      <section class="view" aria-label="Section">
+        <div class="ground">
+          <canvas id="rock" aria-hidden="true"></canvas>
+          <canvas
+            id="marks"
+            role="img"
+            aria-label="Cross-section of the repo. The panel lists the same beds by year."
+          ></canvas>
+          <header>
+            <h1 id="name"></h1>
+            <p id="about"></p>
+            <p id="now"><b id="now-date"></b> <span id="now-lines"></span></p>
+            <p id="now-subject"></p>
+          </header>
+          <div id="tip" hidden></div>
+          <button id="whole" class="quiet" hidden>Show the whole section</button>
+        </div>
+        <div class="time">
+          <button id="play" aria-label="Play"></button>
+          <div class="track">
+            <canvas id="silhouette" aria-hidden="true"></canvas>
+            <input id="at" type="range" min="1" step="1" aria-label="Commits so far" />
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div id="repos" hidden><label for="repo">Repo</label> <select id="repo"></select></div>
+        <section id="picked" aria-live="polite"></section>
+        <section>
+          <h2>Ages <small>lines left</small></h2>
+          <ul id="ages"></ul>
+        </section>
+        <section id="gaps">
+          <h2>Unconformities</h2>
+          <p>A wavy line is where one commit stripped off a large part of the ground.</p>
+          <ul id="gap-list"></ul>
+        </section>
+        <section class="scale">
+          <label><input id="to-scale" type="checkbox" /> Draw to scale</label>
+          <p id="scale-note"></p>
+        </section>
+      </aside>
+    </main>
+    <p id="trouble" hidden></p>
+    <!--strata-data-->
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

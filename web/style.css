@@ -1,0 +1,405 @@
+@font-face {
+  font-family: "Archivo";
+  src: url("archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --sky: #dbe6ea;
+  --sheet: #f3f6f5;
+  --ink: #1d2b36;
+  --soft: #4d606c;
+  --line: #b9c8ce;
+  color: var(--ink);
+  background: var(--sky);
+  font: 400 1rem/1.45 "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  height: 100dvh;
+}
+
+.view {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+}
+
+.ground {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ground canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#marks {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.zoomed #marks {
+  touch-action: none;
+}
+
+header {
+  position: absolute;
+  top: 1.6rem;
+  left: 2rem;
+  max-width: min(25rem, 40%);
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+/* Zoomed in, the rock goes all the way up. */
+.zoomed header {
+  opacity: 0;
+}
+
+h1 {
+  margin: 0 0 0.9rem;
+  font-size: clamp(2.6rem, 5.4vw, 4.8rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+header p {
+  margin: 0;
+}
+
+#about {
+  color: var(--soft);
+}
+
+#now {
+  margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#now-subject {
+  height: 1.45em;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#tip {
+  position: absolute;
+  max-width: 19rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #0a6fa8;
+  outline-offset: 2px;
+}
+
+.quiet {
+  position: absolute;
+  top: 1.6rem;
+  right: 1.2rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--ink);
+  background: var(--sheet);
+  cursor: pointer;
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 1.2rem 0.8rem 2rem;
+  background: var(--sheet);
+  border-top: 1px solid var(--line);
+}
+
+#play {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  cursor: pointer;
+}
+
+#play::before {
+  content: "";
+  display: block;
+  width: 0.95rem;
+  height: 1.1rem;
+  margin: auto;
+  background: #fff;
+  clip-path: polygon(12% 0, 100% 50%, 12% 100%);
+}
+
+#play.playing::before {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 3.6rem;
+}
+
+.track canvas,
+.track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.track input {
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.track:has(input:focus-visible) {
+  outline: 3px solid #0a6fa8;
+  outline-offset: 2px;
+}
+
+aside {
+  padding: 1.6rem 1.4rem 2rem;
+  overflow-y: auto;
+  background: var(--sheet);
+  border-left: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+aside > :not([hidden]) ~ * {
+  margin-top: 1.9rem;
+}
+
+aside h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+aside h2 small {
+  float: right;
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+aside p {
+  margin: 0;
+}
+
+aside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#picked {
+  min-height: 9.5rem;
+}
+
+#picked h2 {
+  font-size: 1.3rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+#picked .when,
+#picked .finds span,
+#gaps p,
+#ages .left,
+#gap-list span,
+.scale p {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+#picked a {
+  color: inherit;
+}
+
+#picked .share {
+  height: 0.55rem;
+  margin: 0.7rem 0 0.35rem;
+  background: var(--line);
+}
+
+#picked .share i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+#picked .finds {
+  margin-top: 1rem;
+}
+
+#picked .finds li + li {
+  margin-top: 0.55rem;
+}
+
+#picked code {
+  display: block;
+  font: 0.8rem/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+#ages button,
+#gap-list button {
+  display: grid;
+  width: 100%;
+  padding: 0.28rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+#ages button {
+  grid-template-columns: 2.6rem auto 1fr;
+  gap: 0.7rem;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#ages li + li {
+  margin-top: 1px;
+}
+
+#ages canvas {
+  width: 2.6rem;
+  height: 1.5rem;
+  outline: 1px solid var(--ink);
+}
+
+#ages button:hover b,
+#ages button[aria-pressed="true"] b,
+#gap-list button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+#ages .left {
+  text-align: right;
+}
+
+#gap-list {
+  margin-top: 0.4rem;
+}
+
+#gap-list b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+#repos {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+#repo {
+  flex: 1;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--ink);
+  background: #fff;
+}
+
+.scale input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0 0.4rem 0 0;
+  vertical-align: -0.15rem;
+  accent-color: var(--ink);
+}
+
+#trouble {
+  max-width: 34rem;
+  margin: 20vh auto;
+  padding: 0 1.5rem;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 60rem) {
+  main {
+    display: block;
+    height: auto;
+  }
+
+  .view {
+    height: 100svh;
+    max-height: 56rem;
+  }
+
+  header {
+    top: 1.1rem;
+    left: 1.1rem;
+    right: 1.1rem;
+    max-width: none;
+  }
+
+  h1 {
+    margin-bottom: 0.6rem;
+    font-size: clamp(2.2rem, 11vw, 4rem);
+  }
+
+  .time {
+    padding: 0.6rem 1.1rem;
+  }
+
+  .quiet {
+    top: auto;
+    bottom: 2.4rem;
+    right: 1.1rem;
+  }
+
+  aside {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 1.5rem 1.1rem 3rem;
+  }
+
+  #picked {
+    min-height: 0;
+  }
+}
