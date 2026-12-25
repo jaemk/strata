@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
 use strata::error::{Error, Result};
+use strata::git::Local;
 use strata::history::{self, History, Options};
 use strata::section::{Section, oldest_lines};
 use strata::{page, term};
@@ -93,16 +94,15 @@ struct Output {
 }
 
 impl Source {
-    fn read(&self) -> Result<History> {
-        history::read(
-            &self.repo,
-            &Options {
-                rev: self.rev.clone(),
-                excludes: self.exclude.clone(),
-                default_excludes: !self.all,
-                follow: !self.plain,
-            },
-        )
+    fn read(&self) -> Result<(Local, History)> {
+        let mut repo = Local::open(&self.repo, &self.rev)?;
+        let options = Options {
+            excludes: self.exclude.clone(),
+            default_excludes: !self.all,
+            follow: !self.plain,
+        };
+        let history = history::read(&mut repo, &options, &mut |_, _| ())?;
+        Ok((repo, history))
     }
 }
 
@@ -125,8 +125,8 @@ fn main() -> ExitCode {
 }
 
 fn show(args: &Show) -> Result<()> {
-    let history = args.source.read()?;
-    let section = Section::new(&history, &args.source.repo, false)?;
+    let (mut repo, history) = args.source.read()?;
+    let section = Section::new(&history, &mut repo, false)?;
     let beds = match args.at {
         None => section.beds.len(),
         Some(day) => {
@@ -176,9 +176,9 @@ fn show(args: &Show) -> Result<()> {
 }
 
 fn fossils(args: &Fossils) -> Result<()> {
-    let history = args.source.read()?;
+    let (mut repo, history) = args.source.read()?;
     let mut out = String::new();
-    for (find, born) in oldest_lines(&history, &args.source.repo, args.count)? {
+    for (find, born) in oldest_lines(&history, &mut repo, args.count)? {
         let commit = &history.commits[born as usize];
         out.push_str(&format!(
             "{} {} {}:{}  {}\n",
@@ -193,8 +193,8 @@ fn fossils(args: &Fossils) -> Result<()> {
 }
 
 fn write_out(args: &Output, render: fn(&Section) -> String) -> Result<()> {
-    let history = args.source.read()?;
-    let section = Section::new(&history, &args.source.repo, !args.no_lines)?;
+    let (mut repo, history) = args.source.read()?;
+    let section = Section::new(&history, &mut repo, !args.no_lines)?;
     let text = render(&section);
     match &args.output {
         Some(path) => write_file(path, &text),

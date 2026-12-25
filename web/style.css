@@ -95,7 +95,9 @@ header p {
   color: var(--soft);
 }
 
+/* Its room is there before it says anything, as the rock is drawn to stay below it. */
 #now {
+  min-height: 1.45em;
   margin-top: 1rem;
   font-variant-numeric: tabular-nums;
 }
@@ -332,14 +334,51 @@ aside ul {
   overflow-wrap: anywhere;
 }
 
-#repos {
+.repos {
   display: flex;
   align-items: center;
   gap: 0.7rem;
 }
 
+#account {
+  margin-top: 0.7rem;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+#account a,
+#account button,
+#trouble a {
+  color: var(--ink);
+}
+
+#account button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#account a + button {
+  margin-left: 0.7rem;
+}
+
+#account .sign-in {
+  display: block;
+  margin-bottom: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
 #repo {
   flex: 1;
+  min-width: 0;
   padding: 0.45rem 0.5rem;
   border: 1px solid var(--ink);
   background: #fff;
@@ -353,11 +392,53 @@ aside ul {
   accent-color: var(--ink);
 }
 
+#wait,
 #trouble {
-  max-width: 34rem;
+  max-width: 40rem;
   margin: 20vh auto;
   padding: 0 1.5rem;
   font-size: 1.1rem;
+}
+
+#trouble {
+  margin-bottom: 1.5rem;
+}
+
+#trouble + #source {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+#wait h1 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#wait p {
+  margin: 0.6rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 0.8rem;
+  border: 0;
+  appearance: none;
+  background: var(--line);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  background: var(--ink);
+}
+
+progress::-moz-progress-bar {
+  background: var(--ink);
 }
 
 @media (max-width: 60rem) {
@@ -391,6 +472,17 @@ aside ul {
     top: auto;
     bottom: 2.4rem;
     right: 1.1rem;
+  }
+
+  main > #source {
+    padding: 0.8rem 1.1rem;
+    background: var(--sheet);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Both on the first screen. */
+  main > #source:not([hidden]) ~ .view {
+    height: max(27rem, 100svh - 11.3rem);
   }
 
   aside {

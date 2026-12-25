@@ -1,0 +1,23 @@
+{
+  "name": "@jaemk/strata",
+  "version": "0.0.0",
+  "description": "Read a git repo's history from a pack and draw it as a geologic cross-section, in WebAssembly",
+  "keywords": ["git", "history", "packfile", "visualization", "wasm"],
+  "homepage": "https://github.com/jaemk/strata",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jaemk/strata.git",
+    "directory": "wasm"
+  },
+  "bugs": "https://github.com/jaemk/strata/issues",
+  "license": "MIT",
+  "type": "module",
+  "types": "./strata.d.ts",
+  "exports": {
+    ".": { "types": "./strata.d.ts", "default": "./web/strata.js" },
+    "./strata.wasm": "./web/strata.wasm",
+    "./web/*": "./web/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["web", "strata.d.ts", "THIRD-PARTY-NOTICES"]
+}

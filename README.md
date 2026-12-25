@@ -46,9 +46,14 @@ Lock files, minified files, SVGs, and vendored code are left out unless `--all` 
 leaves them out. Commit subjects, directory names, and a link to the repo (for GitHub,
 GitLab, and Codeberg origins) are always in there.
 
+## In JavaScript
+
+[`@jaemk/strata`](wasm/npm/README.md) on npm is the `strata-wasm` crate (`wasm/`) with a small
+loader. It reads a repo from the pack git sends, in Node or a browser, and has the page to host.
+
 ## Hosting
 
-Serve `web/` as static files with a `data/` directory next to `index.html`:
+Serve the npm package's `web/` as static files with a `data/` directory next to `index.html`:
 
 ```
 data/index.json     # ["cached", "self_update"]
@@ -57,10 +62,35 @@ data/cached.json    # strata data ../cached -o data/cached.json
 
 The page shows the first one, or the one named by `?repo=`.
 
+With a server that answers these, visitors can also sign in with GitHub and draw their own
+repos (`?repo=owner/name`). They are read in the browser, by `strata.wasm`:
+
+| Path | Answer |
+|------|--------|
+| `api/me` | `{ login, wide, install }` signed in, `{ wider }` signed out, `null` for no sign in |
+| `api/repos` | `[{ name, private }]`, the names as `owner/name` |
+| `api/repo/<owner>/<name>` | `{ repo, name, url, head, tags: [[commit, tag]] }` |
+| `api/pack/<owner>/<name>/<head>` | git's answer to a protocol v2 `fetch` of `head`, with `ofs-delta` |
+| `login?with=&next=`, `logout` (`POST`) | a cookie, and its end |
+
+- `wide` is a sign in with OAuth, `wider` offers one, and `install` is where the GitHub App is
+  given repos.
+- A refusal is `{ error, kind }`. The page shows `error`, and for the kind `signed_out` a link
+  to sign in again.
+- A pack may leave files out (`filter blob:limit=`), which are then not drawn. The page reads up
+  to 100 MB of one.
+- A content security policy needs `script-src 'self' 'wasm-unsafe-eval'`.
+
 ## Development
 
-`make ci` formats, lints, and runs the Rust and page tests. The tests build their own repos
-and need `git` and `node`, no network.
+`make ci` formats, lints, and runs the Rust, page, and package tests. The tests build their own
+repos and need `git`, `node`, `jq`, and `rustup target add wasm32-unknown-unknown`, no network.
+`make npm` builds the npm package as `target/npm/jaemk-strata-VERSION.tgz`.
+
+Merging a new `version` in `Cargo.toml` to `main` releases it: `.github/workflows/release.yml`
+runs `make ci`, then publishes the package after approval in the `release` environment. On
+npmjs.com the package's trusted publisher is GitHub Actions, `jaemk/strata`, `release.yml`,
+environment `release`.
 
 The font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL Open Font
 License (`web/OFL.txt`).

@@ -1,0 +1,114 @@
+name: release
+
+# Merging a version bump to main is the release. `decide` releases only when
+# Cargo.toml has a version without a `-` suffix that has no GitHub release yet,
+# so other merges stop there. `workflow_dispatch` runs a failed release again:
+# an existing GitHub release and a version already on npm are skipped.
+#
+# This file's name and the `release` environment are what npm's trusted
+# publisher for @jaemk/strata names.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  decide:
+    if: github.repository == 'jaemk/strata' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      version: ${{ steps.decide.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          release=true
+          case "$version" in *-*) release=false ;; esac
+          if gh release view "v$version" --json tagName >/dev/null 2>err.txt; then
+            # A dispatch may only build the commit that the tag names.
+            git fetch --force origin "refs/tags/v$version:refs/tags/v$version"
+            if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+              release=false
+            elif [ "$(git rev-list -n1 "v$version")" != "$(git rev-parse HEAD)" ]; then
+              echo "v$version is the tag of another commit than main's" >&2
+              exit 1
+            fi
+          elif ! grep -q "release not found" err.txt; then
+            cat err.txt >&2
+            exit 1
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: decide
+    if: needs.decide.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable, pinned commit
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      # The tests run on the tarball that is published.
+      - run: make ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm
+          path: target/npm/jaemk-strata-*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: [decide, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.decide.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm
+          path: npm-dist
+      # Trusted publishing: npm takes the job's OIDC token, and needs 11.5.1 or later.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - run: npm install -g npm@11.16.0
+      - run: bash bin/npm-publish.sh "$VERSION" "npm-dist/jaemk-strata-${VERSION}.tgz"
+      - name: create the tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${VERSION}"
+          if ! gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            gh release create "$tag" "npm-dist/jaemk-strata-${VERSION}.tgz" \
+              --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          fi

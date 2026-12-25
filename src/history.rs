@@ -2,14 +2,13 @@
 //! when it appears and following it until it goes.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
 use std::rc::Rc;
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
 use crate::error::{Error, Result};
 use crate::follow::{Loose, carry, similarity, split_lines};
-use crate::git::{Commit, EntryKind, Oid, Repo};
+use crate::object::{Bytes, Commit, EntryKind, Oid, Repo};
 
 /// Files that are generated or not the repo's own work.
 const DEFAULT_EXCLUDES: &[&str] = &[
@@ -37,7 +36,6 @@ const MAX_RENAME_PAIRS: usize = 10_000;
 const RENAME_SIMILARITY: f64 = 0.5;
 
 pub struct Options {
-    pub rev: String,
     pub excludes: Vec<String>,
     pub default_excludes: bool,
     /// Keep a line's age when it is re-wrapped, re-indented, or moved. Without
@@ -48,7 +46,6 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Options {
-            rev: "HEAD".to_string(),
             excludes: Vec::new(),
             default_excludes: true,
             follow: true,
@@ -103,7 +100,7 @@ type Files = HashMap<Rc<str>, File>;
 struct Written {
     path: Rc<str>,
     blob: Oid,
-    text: Vec<u8>,
+    text: Bytes,
     ids: Vec<Option<u32>>,
     is_new: bool,
 }
@@ -112,16 +109,20 @@ struct Written {
 struct Before {
     path: Rc<str>,
     blob: Oid,
-    text: Vec<u8>,
+    text: Bytes,
     ids: Rc<[u32]>,
     kept: Vec<bool>,
 }
 
 const UNLAID: u32 = u32::MAX;
 
-pub fn read(dir: &Path, options: &Options) -> Result<History> {
-    let mut repo = Repo::open(dir)?;
-    let commits = repo.commits(&options.rev)?;
+/// `progress` is told how many commits are read, and of how many.
+pub fn read(
+    repo: &mut dyn Repo,
+    options: &Options,
+    progress: &mut dyn FnMut(usize, usize),
+) -> Result<History> {
+    let commits = repo.commits()?;
     let excludes = excludes(options)?;
 
     let mut mainline = vec![commits.len() - 1];
@@ -139,7 +140,7 @@ pub fn read(dir: &Path, options: &Options) -> Result<History> {
     }
 
     let mut walk = Walk {
-        repo: &mut repo,
+        repo,
         excludes,
         follow: options.follow,
         born: Vec::new(),
@@ -150,6 +151,9 @@ pub fn read(dir: &Path, options: &Options) -> Result<History> {
     let mut changes = Vec::with_capacity(mainline.len());
     let mut versions = Versions::default();
     for (index, commit) in commits.iter().enumerate() {
+        if index % 32 == 0 {
+            progress(index, commits.len());
+        }
         // The last child to need a state takes it instead of copying it.
         let mut parents = Vec::with_capacity(commit.parents.len());
         for parent in &commit.parents {
@@ -174,7 +178,11 @@ pub fn read(dir: &Path, options: &Options) -> Result<History> {
     }
 
     let Walk {
-        born, bed, dirs, ..
+        repo,
+        born,
+        bed,
+        dirs,
+        ..
     } = walk;
     let head = states.remove(&(commits.len() - 1)).unwrap_or_default();
     let mut files: Vec<HeadFile> = head
@@ -193,7 +201,7 @@ pub fn read(dir: &Path, options: &Options) -> Result<History> {
 
     let mut releases = versions.found;
     if releases.is_empty() {
-        releases = tagged_releases(&repo, &commits, &bed_of)?;
+        releases = tagged_releases(repo, &commits, &bed_of)?;
     }
     Ok(History {
         name: repo.name(),
@@ -211,14 +219,13 @@ pub fn read(dir: &Path, options: &Options) -> Result<History> {
 
 impl History {
     /// Reads the text of the files at the end of the history.
-    pub fn texts(&self, dir: &Path) -> Result<Vec<Vec<u8>>> {
-        let mut repo = Repo::open(dir)?;
+    pub fn texts(&self, repo: &mut dyn Repo) -> Result<Vec<Bytes>> {
         self.files.iter().map(|f| repo.object(f.blob)).collect()
     }
 }
 
 struct Walk<'r> {
-    repo: &'r mut Repo,
+    repo: &'r mut dyn Repo,
     excludes: GlobSet,
     follow: bool,
     born: Vec<u32>,
@@ -283,7 +290,7 @@ impl Walk<'_> {
                 None => None,
             };
             let text = match blob {
-                Some(blob) => Some((blob, self.repo.object(blob)?)),
+                Some(blob) => self.repo.blob(blob)?.map(|text| (blob, text)),
                 None => None,
             };
             let text = text.filter(|(_, text)| !is_binary(text));
@@ -548,7 +555,7 @@ struct Versions {
 }
 
 impl Versions {
-    fn look(&mut self, repo: &mut Repo, bed: u32, files: &Files) -> Result<()> {
+    fn look(&mut self, repo: &mut dyn Repo, bed: u32, files: &Files) -> Result<()> {
         let Some((name, file)) = ["Cargo.toml", "package.json", "pyproject.toml"]
             .into_iter()
             .find_map(|name| files.get(name).map(|file| (name, file)))
@@ -606,7 +613,7 @@ fn manifest_version(name: &str, text: &str) -> Option<String> {
 }
 
 fn tagged_releases(
-    repo: &Repo,
+    repo: &dyn Repo,
     commits: &[Commit],
     bed_of: &HashMap<usize, u32>,
 ) -> Result<Vec<(u32, String)>> {

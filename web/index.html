@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>strata</title>
     <meta name="description" content="A git repo's history, drawn as layers of rock." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2334b2c9' d='M0 0h16v16H0z'/%3E%3Cpath fill='%237fc64e' d='M0 0h16v11Q8 7 0 12z'/%3E%3Cpath fill='%23fd9a52' d='M0 0h16v7Q8 3 0 8z'/%3E%3Cpath fill='%23dbe6ea' d='M0 0h16v3Q8 0 0 4z'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -35,7 +36,10 @@
         </div>
       </section>
       <aside>
-        <div id="repos" hidden><label for="repo">Repo</label> <select id="repo"></select></div>
+        <section id="source" hidden>
+          <div class="repos"><label for="repo">Repo</label> <select id="repo"></select></div>
+          <p id="account"></p>
+        </section>
         <section id="picked" aria-live="polite"></section>
         <section>
           <h2>Ages <small>lines left</small></h2>
@@ -52,6 +56,11 @@
         </section>
       </aside>
     </main>
+    <section id="wait" aria-live="polite" hidden>
+      <h1 id="wait-name"></h1>
+      <progress id="wait-bar"></progress>
+      <p id="wait-for"></p>
+    </section>
     <p id="trouble" hidden></p>
     <!--strata-data-->
     <script type="module" src="app.js"></script>

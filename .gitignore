@@ -1,3 +1,5 @@
 /target
 /local/
 /scripts/probe.sh
+# built by `make wasm`
+/web/strata.wasm

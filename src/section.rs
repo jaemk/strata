@@ -2,7 +2,6 @@
 //! in each part of the repo, at any point in time.
 
 use std::collections::HashMap;
-use std::path::Path;
 
 use jiff::ToSpan;
 use jiff::civil::{Date, Weekday};
@@ -11,6 +10,7 @@ use serde::Serialize;
 use crate::error::Result;
 use crate::follow::split_lines;
 use crate::history::History;
+use crate::object::Repo;
 use crate::term;
 
 /// Parts that never held this share of the repo's lines are drawn together.
@@ -75,7 +75,7 @@ pub struct Section {
 
 impl Section {
     /// `with_lines` controls whether any of the repo's text goes in.
-    pub fn new(history: &History, dir: &Path, with_lines: bool) -> Result<Self> {
+    pub fn new(history: &History, repo: &mut dyn Repo, with_lines: bool) -> Result<Self> {
         let (parts, part_of) = parts(history);
         let mut latest = i64::MIN;
         let beds: Vec<Bed> = history
@@ -108,7 +108,7 @@ impl Section {
             })
             .collect();
         let finds = if with_lines {
-            finds(history, dir, &part_of)?
+            finds(history, repo, &part_of)?
         } else {
             Vec::new()
         };
@@ -237,8 +237,8 @@ fn parts(history: &History) -> (Vec<String>, Vec<u32>) {
 }
 
 /// Picks the most telling surviving lines of each bed.
-fn finds(history: &History, dir: &Path, part_of: &[u32]) -> Result<Vec<Find>> {
-    let texts = history.texts(dir)?;
+fn finds(history: &History, repo: &mut dyn Repo, part_of: &[u32]) -> Result<Vec<Find>> {
+    let texts = history.texts(repo)?;
     let mut best: Vec<Vec<(usize, Find)>> = vec![Vec::new(); history.mainline.len()];
     for (file, text) in history.files.iter().zip(&texts) {
         for (number, (line, id)) in split_lines(text).iter().zip(file.lines.iter()).enumerate() {
@@ -274,8 +274,12 @@ fn finds(history: &History, dir: &Path, part_of: &[u32]) -> Result<Vec<Find>> {
 }
 
 /// Every surviving line, oldest first, that has some words in it.
-pub fn oldest_lines(history: &History, dir: &Path, count: usize) -> Result<Vec<(Find, u32)>> {
-    let texts = history.texts(dir)?;
+pub fn oldest_lines(
+    history: &History,
+    repo: &mut dyn Repo,
+    count: usize,
+) -> Result<Vec<(Find, u32)>> {
+    let texts = history.texts(repo)?;
     let mut all = Vec::new();
     for (f, (file, text)) in history.files.iter().zip(&texts).enumerate() {
         for (number, (line, id)) in split_lines(text).iter().zip(file.lines.iter()).enumerate() {

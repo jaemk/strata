@@ -1,20 +1,43 @@
-[package]
-name = "strata"
+[workspace]
+resolver = "3"
+members = ["wasm"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
-description = "Draw a git repo's history as a geologic cross-section"
 license = "MIT"
+repository = "https://github.com/jaemk/strata"
+
+[package]
+name = "strata"
+description = "Draw a git repo's history as a geologic cross-section"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish = false
 
+[features]
+default = ["cli"]
+# What only the command line tool needs.
+cli = ["dep:clap", "dep:terminal_size"]
+
+[[bin]]
+name = "strata"
+required-features = ["cli"]
+
 [dependencies]
-clap = { version = "4", features = ["derive"] }
-globset = "0.4"
+clap = { version = "4", features = ["derive"], optional = true }
+globset = { version = "0.4", default-features = false }
 imara-diff = "0.2"
 jiff = { version = "1", default-features = false, features = ["std"] }
+miniz_oxide = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-terminal_size = "0.4"
+sha1 = "0.11"
+terminal_size = { version = "0.4", optional = true }
 thiserror = "2"
 
 [dev-dependencies]
@@ -22,3 +45,10 @@ tempfile = "3"
 
 [profile.release]
 debug = "line-tables-only"
+lto = true
+codegen-units = 1
+
+# strata-wasm, which a page downloads.
+[profile.wasm]
+inherits = "release"
+strip = true

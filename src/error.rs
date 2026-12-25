@@ -12,6 +12,10 @@ pub enum Error {
     GitProtocol { what: String },
     #[error("object {0} is missing from the repo (a partial or damaged clone?)")]
     MissingObject(String),
+    #[error("the pack is damaged: {0}")]
+    Pack(&'static str),
+    #[error("GitHub said: {0}")]
+    Remote(String),
     #[error("{0} has no commits")]
     NoCommits(String),
     #[error("nothing to draw: no text files are left after the excludes")]

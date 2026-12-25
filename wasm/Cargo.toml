@@ -1,0 +1,16 @@
+[package]
+name = "strata-wasm"
+description = "Read a git pack and cut its section in WebAssembly, for JavaScript"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+serde_json = "1"
+strata = { path = "..", default-features = false }

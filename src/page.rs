@@ -103,6 +103,7 @@ mod tests {
             "src=\"app.js\"",
             "section.js",
             "archivo.woff2",
+            "strata.wasm",
         ] {
             assert!(!page.contains(outside), "{outside}");
         }

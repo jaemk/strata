@@ -1008,35 +1008,24 @@ function findList(finds) {
 
 const sentence = (text) => text[0].toUpperCase() + text.slice(1);
 
-/** The data inside the page, or on the server for the hosted one. */
+/** The data inside the page, or for the hosted one what its site has. */
 async function load() {
   const inside = $("data");
   if (inside) return JSON.parse(inside.textContent);
-  const get = async (path) => {
-    const response = await fetch(path);
-    if (!response.ok) throw new Error(`${path}: ${response.status}`);
-    return response.json();
-  };
-  const names = await get("data/index.json");
-  const asked = new URLSearchParams(location.search).get("repo");
-  const name = names.includes(asked) ? asked : names[0];
-  if (names.length > 1) {
-    $("repos").hidden = false;
-    for (const each of names) $("repo").append(new Option(each, each, false, each === name));
-    $("repo").addEventListener("change", (e) => {
-      location.search = new URLSearchParams({ repo: e.target.value });
-    });
-  }
-  return get(`data/${encodeURIComponent(name)}.json`);
+  const site = await import("./site.js");
+  return site.load();
 }
 
 try {
   const app = new App(await load());
+  $("wait").hidden = true;
   $("sheet").hidden = false;
   app.start();
 } catch (error) {
   console.error(error);
+  $("wait").hidden = true;
   $("trouble").hidden = false;
-  $("trouble").textContent =
-    "The section did not load. Reload the page, or write it again with: strata page -o strata.html";
+  if (!$("trouble").hasChildNodes())
+    $("trouble").textContent =
+      "The section did not load. Reload the page, or write it again with: strata page -o strata.html";
 }
