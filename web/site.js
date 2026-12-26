@@ -17,8 +17,8 @@ export async function load() {
   showAccount(me, repos);
   placeSource();
   if (examples.includes(name)) return json(`data/${encodeURIComponent(name)}.json`);
-  if (!/^[\w.-]+\/[\w.-]+$/.test(name)) return trouble(`There is no repo here named ${name}.`);
-  if (!me?.login) return trouble(`Sign in to draw ${name}.`);
+  if (!/^[\w.-]+\/[\w.-]+$/.test(name)) return trouble(`There's no example called ${name}.`);
+  if (!me?.login) return trouble(`Sign in to see ${name}.`);
   return dig(name);
 }
 
@@ -75,20 +75,20 @@ function showAccount(me, repos) {
     main.className = "sign-in";
     account.append(
       main,
-      "Draw your own repos. They are read here in your browser, and the server keeps nothing of them.",
+      "See your own repos. Your code is processed in your browser and never stored on the server.",
     );
     if (me.wider)
       account.append(
-        " To choose none and reach all of them, ",
+        " You choose which repos to share. To share all of them at once, ",
         signInLink("oauth", "sign in with OAuth"),
-        ". GitHub offers that only with write access, which this site does not use.",
+        ". GitHub includes write access with that, but strata never changes anything.",
       );
     return;
   }
   account.append(`Signed in as ${me.login}. `);
   if (!me.wide && me.install) {
-    if (!repos.length) account.append("The GitHub App cannot read any of your repos yet. ");
-    account.append(link(me.install, repos.length ? "Choose repos" : "Choose which it can"), " ");
+    if (!repos.length) account.append("You haven't shared any repos with strata yet. ");
+    account.append(link(me.install, "Choose repos"), " ");
   }
   const out = document.createElement("button");
   out.textContent = "Sign out";
@@ -99,7 +99,7 @@ function showAccount(me, repos) {
     if (response?.ok) location.assign("./");
     else {
       out.disabled = false;
-      out.textContent = "Signing out failed. Try again";
+      out.textContent = "Couldn't sign out. Try again";
     }
   });
   account.append(out);
@@ -139,7 +139,7 @@ function trouble(said, way) {
 /** Has the worker fetch and read a repo, saying how far it is. */
 function dig(name) {
   $("wait-name").textContent = name.split("/")[1];
-  $("wait-for").textContent = "Asking GitHub for it";
+  $("wait-for").textContent = "Waiting for GitHub";
   $("wait").hidden = false;
   const worker = new Worker(new URL("dig.js", import.meta.url), { type: "module" });
   return new Promise((done, failed) => {
@@ -151,7 +151,7 @@ function dig(name) {
         failed(error);
       }
     };
-    worker.onerror = () => fail("This browser could not read the repo.");
+    worker.onerror = () => fail("Your browser couldn't read this repo.");
     worker.onmessage = ({ data }) => {
       if (data.section) {
         worker.terminate();
@@ -169,13 +169,13 @@ function showProgress({ stage, done, of }) {
   const bar = $("wait-bar");
   if (stage === "fetch") {
     bar.removeAttribute("value");
-    $("wait-for").textContent = `Fetching its history: ${(done / 1e6).toFixed(1)} MB`;
+    $("wait-for").textContent = `Downloading the history: ${(done / 1e6).toFixed(1)} MB`;
     return;
   }
   bar.max = Math.max(1, of);
   bar.value = done;
   $("wait-for").textContent =
     stage === "objects"
-      ? `Unpacking ${number.format(done)} of ${number.format(of)} objects`
-      : `Following every line through ${number.format(done)} of ${number.format(of)} commits`;
+      ? `Unpacking: ${number.format(done)} of ${number.format(of)} objects`
+      : `Reading the history: ${number.format(done)} of ${number.format(of)} commits`;
 }

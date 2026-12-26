@@ -599,11 +599,11 @@ class App {
 
   start() {
     const { data } = this.section;
-    document.title = `${data.name}, in layers`;
+    document.title = `${data.name} - strata`;
     $("name").textContent = data.name;
     $("about").textContent =
-      `${sentence(this.section.span())} of commits, laid down as rock. Each bed is as thick as ` +
-      `the lines of one commit that are left, and later work wears the older ones away.`;
+      `${this.section.span()} of history, drawn as layers of rock. Each layer is a commit, and ` +
+      `it gets thinner as its code is changed or removed.`;
     $("at").max = this.end;
     this.section.goTo(this.end);
     this.ages = this.section.ages();
@@ -730,12 +730,12 @@ class App {
     if (!hit) {
       const touch = matchMedia("(pointer: coarse)").matches;
       box.append(
-        element("h2", "Dig in"),
+        element("h2", "Look closer"),
         element(
           "p",
-          `${touch ? "Tap" : "Click"} the rock to see the commit that laid it. A shell marks an ` +
-            `old line that is still in the code. ${touch ? "Pinch" : "Scroll"} to zoom in on the ` +
-            "thin beds, or pick an age below.",
+          `${touch ? "Tap" : "Click"} a layer to see its commit. The shells are fossils: lines ` +
+            `of code that have survived since then. ${touch ? "Pinch" : "Scroll"} to zoom in, or ` +
+            "pick an age below.",
         ),
       );
       this.setFocus(null);
@@ -746,7 +746,7 @@ class App {
     const laid = section.laid[hit.bed];
     const left = section.left(hit.bed);
     box.append(element("h2", bed.subject));
-    const when = element("p", `Laid ${day(bed.time)} by `);
+    const when = element("p", `${day(bed.time)}, commit `);
     when.className = "when";
     if (section.data.url) {
       const link = element("a", bed.id);
@@ -795,7 +795,7 @@ class App {
     const finds = this.drawing.fossils.filter((f) => f.bed >= age.first && f.bed <= age.last);
     $("picked").replaceChildren(
       element("h2", age.name),
-      element("p", `${count.format(beds)} ${beds === 1 ? "commit" : "commits"} on the main line.`),
+      element("p", `${count.format(beds)} ${beds === 1 ? "commit" : "commits"} on the main branch`),
       ...shareLeft(age.left, age.laid),
       ...findList(finds.slice(0, 3)),
     );
@@ -835,7 +835,7 @@ class App {
       const button = element("button");
       button.append(
         element("b", bed.subject),
-        element("span", `${day(bed.time)}, ${lines(gap.worn)} gone (${Math.round(gap.share * 100)}%)`),
+        element("span", `${day(bed.time)}, removed ${lines(gap.worn)} (${Math.round(gap.share * 100)}%)`),
       );
       button.addEventListener("click", () => {
         this.stop();
@@ -850,8 +850,8 @@ class App {
 
   noteScale() {
     $("scale-note").textContent = this.drawing.toScale
-      ? "A bed twice as thick has twice the lines."
-      : "Off: a bed twice as thick has four times the lines, so that small old beds still show.";
+      ? "A layer that is twice as thick has twice as many lines."
+      : "Small layers are drawn thicker than they really are, so you can still see the oldest code.";
   }
 
   drawTrack() {
@@ -991,7 +991,7 @@ function shareLeft(left, laid) {
   const bar = element("i");
   bar.style.width = `${Math.min(100, (100 * left) / Math.max(1, laid))}%`;
   share.append(bar);
-  return [share, element("p", `${count.format(left)} of ${lines(laid)} left`)];
+  return [share, element("p", `${count.format(left)} of ${lines(laid)} still in the code`)];
 }
 
 function findList(finds) {
@@ -1005,8 +1005,6 @@ function findList(finds) {
   }
   return [list];
 }
-
-const sentence = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** The data inside the page, or for the hosted one what its site has. */
 async function load() {
@@ -1027,5 +1025,6 @@ try {
   $("trouble").hidden = false;
   if (!$("trouble").hasChildNodes())
     $("trouble").textContent =
-      "The section did not load. Reload the page, or write it again with: strata page -o strata.html";
+      "Something went wrong while loading this page. Reload it to try again, or if you made it " +
+      "with the command line tool, run: strata page -o strata.html";
 }

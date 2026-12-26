@@ -3,9 +3,9 @@
 Draws a git repo's history as a geologic cross-section, in the terminal or as an
 interactive page.
 
-Left to right are the parts of the repo (its top-level directories), bottom to top is
-time. Each commit on the main line lays a bed as thick as the lines of it that are left.
-Later commits wear the older beds away.
+The repo's top-level directories run left to right, and time runs from bottom to top. Each
+commit on the main branch is a layer, as thick as the number of its lines that are still in
+the code. Layers get thinner as later commits change or remove those lines.
 
 ```
 cargo install git-strata
@@ -23,14 +23,15 @@ strata data -o strata.json      # the same data as JSON
 
 ## Reading a section
 
-- Color and pattern: the age of a bed, in the colors of the geologic time scale. An age is
+- Color and pattern: the age of a layer, in the colors of the geologic time scale. An age is
   a day, week, month, quarter, or year, whichever gives at most 11 of them.
 - Dotted lines: releases, read from the version in `Cargo.toml`, `package.json`, or
-  `pyproject.toml`, else from tags.
-- Wavy lines: unconformities. One commit removed at least 10% of the lines there were.
+  `pyproject.toml`, or from tags if there isn't one.
+- Wavy lines: big cleanups, where one commit removed at least 10% of the lines. Geologists
+  call these unconformities.
 - Shells (page only): a line of that age that is still in the code.
-- Thickness is the square root of the number of lines, so that small old beds still show.
-  `--to-scale` (or the checkbox on the page) draws the lines themselves.
+- Thickness: the square root of the number of lines, so small old layers stay visible.
+  `--to-scale` (or the checkbox on the page) uses the number of lines instead.
 
 The slopes between two parts are interpolated. The flat middle of each part is exact.
 

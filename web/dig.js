@@ -6,7 +6,7 @@ import { Reader, SECTIONS } from "./strata.js";
 
 /** The most that is fetched. The server stops there too. */
 const MOST = 100e6;
-const TOO_LARGE = "This repo's history is too large to read in a browser. The command line tool can draw it.";
+const TOO_LARGE = "This repo is too large for the browser. You can still draw it with the strata command line tool.";
 
 class Refusal extends Error {
   constructor(said, kind) {
@@ -19,7 +19,7 @@ async function ask(path) {
   const response = await fetch(path);
   if (response.ok) return response;
   const { error, kind } = await response.json().catch(() => ({}));
-  throw new Refusal(error ?? `The server answered ${response.status}.`, kind);
+  throw new Refusal(error ?? `Something went wrong on the server (error ${response.status}).`, kind);
 }
 
 async function dig(name) {

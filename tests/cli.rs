@@ -315,7 +315,7 @@ fn shows_the_section_and_an_earlier_one() {
     let args = ["--width", "20", "--height", "4"];
     let now = repo.ok(&args);
     assert!(
-        now.contains("2017-04-02 to 2018-05-08: 3 lines in 2 beds"),
+        now.contains("2017-04-02 to 2018-05-08: 3 lines, commits: 2"),
         "{now}"
     );
     assert!(now.contains("\n. 8 May 2018  : 2 Apr 2017\n"), "{now}");
@@ -323,7 +323,7 @@ fn shows_the_section_and_an_earlier_one() {
     assert!(!now.contains('\x1b'));
 
     let then = repo.ok(&["show", "--at", "2017-12-31", "--width", "20"]);
-    assert!(then.contains("2 lines in 1 beds"), "{then}");
+    assert!(then.contains("2 lines, commits: 1"), "{then}");
 
     let out = repo.strata(&["show", "--at", "2016-01-01"]);
     assert!(!out.status.success());
