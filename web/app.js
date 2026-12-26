@@ -607,6 +607,8 @@ class App {
     $("at").max = this.end;
     this.section.goTo(this.end);
     this.ages = this.section.ages();
+    /** What each bed has left today, whatever time is shown. */
+    this.today = this.section.beds.map((_, bed) => this.section.left(bed));
     this.listAges();
     this.listGaps();
     this.pick(null);
@@ -744,7 +746,7 @@ class App {
     const { section } = this;
     const bed = section.beds[hit.bed];
     const laid = section.laid[hit.bed];
-    const left = section.left(hit.bed);
+    const gap = this.drawing.gaps.find((g) => g.bed === hit.bed);
     box.append(element("h2", bed.subject));
     const when = element("p", `${day(bed.time)}, commit `);
     when.className = "when";
@@ -753,7 +755,13 @@ class App {
       link.href = `${section.data.url}/commit/${bed.id}`;
       when.append(link);
     } else when.append(bed.id);
-    box.append(when, ...shareLeft(left, laid));
+    box.append(when);
+    if (gap) {
+      const share = Math.round(gap.share * 100);
+      box.append(element("p", `Removed ${lines(gap.worn)}, ${share}% of the code at the time`));
+    }
+    // A commit that only removed code has no layer of its own.
+    if (laid) box.append(...shareLeft(this.today[hit.bed], laid));
 
     const finds = section.data.finds.filter((f) => f.bed === hit.bed);
     if (hit.fossil) {
@@ -802,6 +810,16 @@ class App {
     this.setFocus((bed) => bed >= age.first && bed <= age.last);
     const view = this.drawing.around(age.first, age.last);
     if (view) this.zoomTo(this.keepIn(view.low, view.high - view.low));
+    this.reveal();
+  }
+
+  /** Scrolls to the details of what was picked. */
+  reveal() {
+    // On a narrow page the rock is right above them, and as much of it as fits comes along.
+    $("picked").scrollIntoView({
+      block: innerWidth < 960 ? "end" : "nearest",
+      behavior: calm.matches ? "auto" : "smooth",
+    });
   }
 
   markAge(age) {
@@ -841,6 +859,8 @@ class App {
         this.stop();
         this.show(gap.bed + 1);
         this.pick({ bed: gap.bed });
+        this.zoomTo(this.drawing.whole());
+        this.reveal();
       });
       const item = element("li");
       item.append(button);
@@ -936,6 +956,8 @@ class App {
       const hit = this.drawing.hit(...at(e));
       this.pick(hit && this.picked?.bed === hit.bed && !hit.fossil ? null : hit);
       this.markAge(null);
+      // On a phone the details can be below the screen, and then nothing seems to happen.
+      if (this.picked && $("picked").getBoundingClientRect().top > innerHeight - 90) this.reveal();
     };
     marks.addEventListener("pointerup", up);
     marks.addEventListener("pointercancel", up);
