@@ -275,11 +275,12 @@ fn births_match_git_blame_when_read_plainly() {
         found.sort();
         found
     };
+    // Full hashes, cut here: git versions differ in how long `--abbrev` makes them.
     let blame: Vec<(usize, String)> = repo
-        .git(&["blame", "--root", "-s", "--abbrev=7", "src/a.txt"])
+        .git(&["blame", "--root", "-s", "-l", "src/a.txt"])
         .lines()
         .zip(1..)
-        .map(|(l, n)| (n, l.split(' ').next().unwrap().to_string()))
+        .map(|(l, n)| (n, l[..8].to_string()))
         .collect();
     assert_eq!(ours, blame);
 }
