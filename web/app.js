@@ -599,14 +599,16 @@ class App {
 
   start() {
     const { data } = this.section;
-    document.title = `${data.name}, in layers`;
+    document.title = `${data.name} - strata`;
     $("name").textContent = data.name;
     $("about").textContent =
-      `${sentence(this.section.span())} of commits, laid down as rock. Each bed is as thick as ` +
-      `the lines of one commit that are left, and later work wears the older ones away.`;
+      `${this.section.span()} of history, drawn as layers of rock. Each layer is a commit, and ` +
+      `it gets thinner as its code is changed or removed.`;
     $("at").max = this.end;
     this.section.goTo(this.end);
     this.ages = this.section.ages();
+    /** What each bed has left today, whatever time is shown. */
+    this.today = this.section.beds.map((_, bed) => this.section.left(bed));
     this.listAges();
     this.listGaps();
     this.pick(null);
@@ -730,12 +732,12 @@ class App {
     if (!hit) {
       const touch = matchMedia("(pointer: coarse)").matches;
       box.append(
-        element("h2", "Dig in"),
+        element("h2", "Look closer"),
         element(
           "p",
-          `${touch ? "Tap" : "Click"} the rock to see the commit that laid it. A shell marks an ` +
-            `old line that is still in the code. ${touch ? "Pinch" : "Scroll"} to zoom in on the ` +
-            "thin beds, or pick an age below.",
+          `${touch ? "Tap" : "Click"} a layer to see its commit. The shells are fossils: lines ` +
+            `of code that have survived since then. ${touch ? "Pinch" : "Scroll"} to zoom in, or ` +
+            "pick an age below.",
         ),
       );
       this.setFocus(null);
@@ -744,16 +746,22 @@ class App {
     const { section } = this;
     const bed = section.beds[hit.bed];
     const laid = section.laid[hit.bed];
-    const left = section.left(hit.bed);
+    const gap = this.drawing.gaps.find((g) => g.bed === hit.bed);
     box.append(element("h2", bed.subject));
-    const when = element("p", `Laid ${day(bed.time)} by `);
+    const when = element("p", `${day(bed.time)}, commit `);
     when.className = "when";
     if (section.data.url) {
       const link = element("a", bed.id);
       link.href = `${section.data.url}/commit/${bed.id}`;
       when.append(link);
     } else when.append(bed.id);
-    box.append(when, ...shareLeft(left, laid));
+    box.append(when);
+    if (gap) {
+      const share = Math.round(gap.share * 100);
+      box.append(element("p", `Removed ${lines(gap.worn)}, ${share}% of the code at the time`));
+    }
+    // A commit that only removed code has no layer of its own.
+    if (laid) box.append(...shareLeft(this.today[hit.bed], laid));
 
     const finds = section.data.finds.filter((f) => f.bed === hit.bed);
     if (hit.fossil) {
@@ -795,13 +803,23 @@ class App {
     const finds = this.drawing.fossils.filter((f) => f.bed >= age.first && f.bed <= age.last);
     $("picked").replaceChildren(
       element("h2", age.name),
-      element("p", `${count.format(beds)} ${beds === 1 ? "commit" : "commits"} on the main line.`),
+      element("p", `${count.format(beds)} ${beds === 1 ? "commit" : "commits"} on the main branch`),
       ...shareLeft(age.left, age.laid),
       ...findList(finds.slice(0, 3)),
     );
     this.setFocus((bed) => bed >= age.first && bed <= age.last);
     const view = this.drawing.around(age.first, age.last);
     if (view) this.zoomTo(this.keepIn(view.low, view.high - view.low));
+    this.reveal();
+  }
+
+  /** Scrolls to the details of what was picked. */
+  reveal() {
+    // On a narrow page the rock is right above them, and as much of it as fits comes along.
+    $("picked").scrollIntoView({
+      block: innerWidth < 960 ? "end" : "nearest",
+      behavior: calm.matches ? "auto" : "smooth",
+    });
   }
 
   markAge(age) {
@@ -835,12 +853,14 @@ class App {
       const button = element("button");
       button.append(
         element("b", bed.subject),
-        element("span", `${day(bed.time)}, ${lines(gap.worn)} gone (${Math.round(gap.share * 100)}%)`),
+        element("span", `${day(bed.time)}, removed ${lines(gap.worn)} (${Math.round(gap.share * 100)}%)`),
       );
       button.addEventListener("click", () => {
         this.stop();
         this.show(gap.bed + 1);
         this.pick({ bed: gap.bed });
+        this.zoomTo(this.drawing.whole());
+        this.reveal();
       });
       const item = element("li");
       item.append(button);
@@ -850,8 +870,8 @@ class App {
 
   noteScale() {
     $("scale-note").textContent = this.drawing.toScale
-      ? "A bed twice as thick has twice the lines."
-      : "Off: a bed twice as thick has four times the lines, so that small old beds still show.";
+      ? "A layer that is twice as thick has twice as many lines."
+      : "Small layers are drawn thicker than they really are, so you can still see the oldest code.";
   }
 
   drawTrack() {
@@ -936,6 +956,8 @@ class App {
       const hit = this.drawing.hit(...at(e));
       this.pick(hit && this.picked?.bed === hit.bed && !hit.fossil ? null : hit);
       this.markAge(null);
+      // On a phone the details can be below the screen, and then nothing seems to happen.
+      if (this.picked && $("picked").getBoundingClientRect().top > innerHeight - 90) this.reveal();
     };
     marks.addEventListener("pointerup", up);
     marks.addEventListener("pointercancel", up);
@@ -991,7 +1013,7 @@ function shareLeft(left, laid) {
   const bar = element("i");
   bar.style.width = `${Math.min(100, (100 * left) / Math.max(1, laid))}%`;
   share.append(bar);
-  return [share, element("p", `${count.format(left)} of ${lines(laid)} left`)];
+  return [share, element("p", `${count.format(left)} of ${lines(laid)} still in the code`)];
 }
 
 function findList(finds) {
@@ -1005,8 +1027,6 @@ function findList(finds) {
   }
   return [list];
 }
-
-const sentence = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** The data inside the page, or for the hosted one what its site has. */
 async function load() {
@@ -1027,5 +1047,6 @@ try {
   $("trouble").hidden = false;
   if (!$("trouble").hasChildNodes())
     $("trouble").textContent =
-      "The section did not load. Reload the page, or write it again with: strata page -o strata.html";
+      "Something went wrong while loading this page. Reload it to try again, or if you made it " +
+      "with the command line tool, run: strata page -o strata.html";
 }

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>strata</title>
-    <meta name="description" content="A git repo's history, drawn as layers of rock." />
+    <meta name="description" content="See a git repo's history as layers of rock." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2334b2c9' d='M0 0h16v16H0z'/%3E%3Cpath fill='%237fc64e' d='M0 0h16v11Q8 7 0 12z'/%3E%3Cpath fill='%23fd9a52' d='M0 0h16v7Q8 3 0 8z'/%3E%3Cpath fill='%23dbe6ea' d='M0 0h16v3Q8 0 0 4z'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -16,7 +16,7 @@
           <canvas
             id="marks"
             role="img"
-            aria-label="Cross-section of the repo. The panel lists the same beds by year."
+            aria-label="Cross-section of the repo. The panel lists the same layers by age."
           ></canvas>
           <header>
             <h1 id="name"></h1>
@@ -25,7 +25,7 @@
             <p id="now-subject"></p>
           </header>
           <div id="tip" hidden></div>
-          <button id="whole" class="quiet" hidden>Show the whole section</button>
+          <button id="whole" class="quiet" hidden>Show everything</button>
         </div>
         <div class="time">
           <button id="play" aria-label="Play"></button>
@@ -42,12 +42,12 @@
         </section>
         <section id="picked" aria-live="polite"></section>
         <section>
-          <h2>Ages <small>lines left</small></h2>
+          <h2>Layers by age <small>lines left</small></h2>
           <ul id="ages"></ul>
         </section>
         <section id="gaps">
-          <h2>Unconformities</h2>
-          <p>A wavy line is where one commit stripped off a large part of the ground.</p>
+          <h2>Big cleanups</h2>
+          <p>Wavy lines mark commits that removed a large share of the code.</p>
           <ul id="gap-list"></ul>
         </section>
         <section class="scale">

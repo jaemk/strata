@@ -11,8 +11,9 @@ use strata::{page, term};
 
 /// Draw a git repo's history as a geologic cross-section.
 ///
-/// Left to right are the parts of the repo, bottom to top is time. Each commit
-/// on the main line lays a bed, as thick as the lines of it that are left.
+/// The repo's directories run left to right, and time runs from bottom to top.
+/// Each commit on the main branch is a layer, as thick as the number of its
+/// lines that are still in the code.
 #[derive(Parser)]
 #[command(name = "strata", version, args_conflicts_with_subcommands = true)]
 struct Cli {
@@ -163,7 +164,7 @@ fn show(args: &Show) -> Result<()> {
         .sum();
     let last = &section.beds[beds - 1];
     let mut out = format!(
-        "{}, {} to {}: {lines} lines in {beds} beds\n\n",
+        "{}, {} to {}: {lines} lines, commits: {beds}\n\n",
         section.name,
         term::day(section.beds[0].time),
         term::day(last.time),
