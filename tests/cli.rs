@@ -357,6 +357,13 @@ fn no_lines_keeps_code_out_of_the_page() {
     );
 }
 
+/// The crate is `git-strata`, the command is not.
+#[test]
+fn the_command_goes_by_its_own_name() {
+    let version = Sandbox::new().ok(&["--version"]);
+    assert_eq!(version, concat!("strata ", env!("CARGO_PKG_VERSION"), "\n"));
+}
+
 #[test]
 fn failures_say_what_is_wrong() {
     let empty = Sandbox::new();

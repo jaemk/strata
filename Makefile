@@ -1,7 +1,7 @@
-.PHONY: ci fmt lint test test-js wasm npm build
+.PHONY: ci fmt lint test test-js crate wasm npm build
 
 # Everything a change has to pass.
-ci: fmt lint test test-js
+ci: fmt lint test test-js crate
 
 fmt:
 	cargo fmt --all
@@ -16,6 +16,10 @@ test:
 # These compare the wasm, from the packed npm package, with the native build.
 test-js: build npm
 	node --test 'web/*.test.mjs' 'tests/*.test.mjs'
+
+# Pack git-strata as for crates.io, and build it from that.
+crate:
+	cargo package --package git-strata --locked --allow-dirty
 
 # Panics name source files. This keeps where they are on this machine out of the wasm, until
 # cargo's trim-paths is stable.

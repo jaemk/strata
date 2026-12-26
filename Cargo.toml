@@ -9,15 +9,32 @@ rust-version = "1.95"
 license = "MIT"
 repository = "https://github.com/jaemk/strata"
 
+# On crates.io `strata` is another crate. The library and the command keep the short name.
 [package]
-name = "strata"
-description = "Draw a git repo's history as a geologic cross-section"
+name = "git-strata"
+description = "Draw a git repo's history as a geologic cross-section, in the terminal or as a page"
+keywords = ["git", "history", "blame", "visualization", "terminal"]
+categories = ["command-line-utilities", "development-tools", "visualization"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+# Of `web/`, what `strata page` puts in its one file.
+include = [
+    "/src/**/*.rs",
+    "/web/app.js",
+    "/web/archivo.woff2",
+    "/web/index.html",
+    "/web/OFL.txt",
+    "/web/section.js",
+    "/web/style.css",
+    "/LICENSE",
+    "/README.md",
+]
+
+[lib]
+name = "strata"
 
 [features]
 default = ["cli"]
@@ -26,6 +43,7 @@ cli = ["dep:clap", "dep:terminal_size"]
 
 [[bin]]
 name = "strata"
+path = "src/main.rs"
 required-features = ["cli"]
 
 [dependencies]

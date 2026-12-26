@@ -33,3 +33,15 @@ jobs:
       - run: make ci
       - name: nothing was left unformatted
         run: git diff --exit-code
+
+  # The oldest Rust that Cargo.toml names.
+  rust-version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          version=$(cargo metadata --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "git-strata").rust_version')
+          rustup toolchain install "$version" --profile minimal
+          cargo "+$version" check -p git-strata --locked

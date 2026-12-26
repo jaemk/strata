@@ -14,7 +14,7 @@ use strata::{page, term};
 /// Left to right are the parts of the repo, bottom to top is time. Each commit
 /// on the main line lays a bed, as thick as the lines of it that are left.
 #[derive(Parser)]
-#[command(version, args_conflicts_with_subcommands = true)]
+#[command(name = "strata", version, args_conflicts_with_subcommands = true)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,

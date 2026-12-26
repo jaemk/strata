@@ -8,6 +8,12 @@ time. Each commit on the main line lays a bed as thick as the lines of it that a
 Later commits wear the older beds away.
 
 ```
+cargo install git-strata
+```
+
+It needs `git`. The command is `strata`:
+
+```
 strata                          # draw the repo in the current directory
 strata ../cached --at 2020-01-01
 strata fossils -n 40            # the oldest lines still in the code
@@ -85,12 +91,13 @@ repos (`?repo=owner/name`). They are read in the browser, by `strata.wasm`:
 
 `make ci` formats, lints, and runs the Rust, page, and package tests. The tests build their own
 repos and need `git`, `node`, `jq`, and `rustup target add wasm32-unknown-unknown`, no network.
-`make npm` builds the npm package as `target/npm/jaemk-strata-VERSION.tgz`.
+`make crate` packs the crate and builds it from what it packed, and `make npm` builds the npm
+package as `target/npm/jaemk-strata-VERSION.tgz`.
 
 Merging a new `version` in `Cargo.toml` to `main` releases it: `.github/workflows/release.yml`
-runs `make ci`, then publishes the package after approval in the `release` environment. On
-npmjs.com the package's trusted publisher is GitHub Actions, `jaemk/strata`, `release.yml`,
-environment `release`.
+runs `make ci`, then publishes `git-strata` to crates.io and `@jaemk/strata` to npm after approval
+in the `release` environment. The trusted publisher of both is GitHub Actions, `jaemk/strata`,
+`release.yml`, environment `release`. A version that is already published is skipped.
 
 The font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL Open Font
 License (`web/OFL.txt`).

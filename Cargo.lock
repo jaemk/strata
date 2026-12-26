@@ -213,6 +213,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "git-strata"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "globset",
+ "imara-diff",
+ "jiff",
+ "miniz_oxide",
+ "serde",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "terminal_size",
+ "thiserror",
+]
+
+[[package]]
 name = "globset"
 version = "0.4.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -474,28 +491,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "strata"
-version = "0.1.0"
-dependencies = [
- "clap",
- "globset",
- "imara-diff",
- "jiff",
- "miniz_oxide",
- "serde",
- "serde_json",
- "sha1",
- "tempfile",
- "terminal_size",
- "thiserror",
-]
-
-[[package]]
 name = "strata-wasm"
 version = "0.1.0"
 dependencies = [
+ "git-strata",
  "serde_json",
- "strata",
 ]
 
 [[package]]
