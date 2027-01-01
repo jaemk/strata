@@ -214,7 +214,7 @@ dependencies = [
 
 [[package]]
 name = "git-strata"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
  "globset",
@@ -492,7 +492,7 @@ dependencies = [
 
 [[package]]
 name = "strata-wasm"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "git-strata",
  "serde_json",
