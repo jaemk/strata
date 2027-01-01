@@ -377,12 +377,21 @@ aside ul {
   text-decoration: none;
 }
 
-#repo {
-  flex: 1;
-  min-width: 0;
+#repo,
+#go {
   padding: 0.45rem 0.5rem;
   border: 1px solid var(--ink);
   background: #fff;
+}
+
+#repo {
+  flex: 1;
+  min-width: 0;
+}
+
+#go {
+  padding-inline: 0.8rem;
+  cursor: pointer;
 }
 
 .scale input {

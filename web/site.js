@@ -10,11 +10,13 @@ const number = new Intl.NumberFormat("en-US");
 /** The section of the repo the address asks for. */
 export async function load() {
   const [examples, me] = await Promise.all([json("data/index.json"), whoIs()]);
-  const repos = me?.login ? await yours(me) : [];
   const asked = new URLSearchParams(location.search).get("repo");
+  if (me?.login) wait(asked ?? "Your repos");
+  const found = me?.login ? await yours(me) : [];
+  const repos = found ?? [];
   const name = asked || repos[0]?.name || examples[0];
   listRepos(name, repos, examples);
-  showAccount(me, repos);
+  showAccount(me, found);
   placeSource();
   if (examples.includes(name)) return json(`data/${encodeURIComponent(name)}.json`);
   if (!/^[\w.-]+\/[\w.-]+$/.test(name)) return trouble(`There's no example called ${name}.`);
@@ -35,12 +37,13 @@ async function whoIs() {
   return answers && response.ok ? response.json() : null;
 }
 
-/** Your repos. Without an answer the examples still show. */
+/** Your repos, or null without an answer. The examples still show then. */
 async function yours(me) {
   const response = await fetch("api/repos").catch(() => null);
-  if (response?.ok) return response.json();
+  if (response?.ok) return response.json().catch(() => null);
+  if (response?.status !== 401) return null;
   // The session was over, or access was taken away at GitHub.
-  if (response?.status === 401) delete me.login;
+  delete me.login;
   return [];
 }
 
@@ -60,9 +63,16 @@ function listRepos(name, repos, examples) {
     repos.map((repo) => option(repo.name, repo.private ? `${repo.name} (private)` : repo.name)),
   );
   group("Examples", examples.map((name) => option(name)));
+  const go = () => (location.search = new URLSearchParams({ repo: select.value }));
+  // Each arrow key changes the choice, so with the keyboard a button goes to it.
+  let keys = false;
+  select.addEventListener("keydown", () => (keys = true));
+  select.addEventListener("pointerdown", () => (keys = false));
   select.addEventListener("change", () => {
-    location.search = new URLSearchParams({ repo: select.value });
+    if (keys) $("go").hidden = select.value === name;
+    else go();
   });
+  $("go").addEventListener("click", go);
   $("source").hidden = select.length < 2 && !$("account").hasChildNodes();
 }
 
@@ -86,7 +96,9 @@ function showAccount(me, repos) {
     return;
   }
   account.append(`Signed in as ${me.login}. `);
-  if (!me.wide && me.install) {
+  if (!repos)
+    account.append("Your repos didn't load. ", link(location.href, "Try again"), " ");
+  else if (!me.wide && me.install) {
     if (!repos.length) account.append("You haven't shared any repos with strata yet. ");
     account.append(link(me.install, "Choose repos"), " ");
   }
@@ -136,11 +148,16 @@ function trouble(said, way) {
   throw new Error(said);
 }
 
-/** Has the worker fetch and read a repo, saying how far it is. */
-function dig(name) {
-  $("wait-name").textContent = name.split("/")[1];
+/** Says that GitHub is asked for `what`, a repo or something else. */
+function wait(what) {
+  $("wait-name").textContent = what.split("/").pop();
   $("wait-for").textContent = "Waiting for GitHub";
   $("wait").hidden = false;
+}
+
+/** Has the worker fetch and read a repo, saying how far it is. */
+function dig(name) {
+  wait(name);
   const worker = new Worker(new URL("dig.js", import.meta.url), { type: "module" });
   return new Promise((done, failed) => {
     const fail = (said, way) => {
